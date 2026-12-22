@@ -1,0 +1,26 @@
+{
+  "name": "switchboard-mcp",
+  "version": "0.1.0",
+  "description": "Typed application connectors and a local MCP adapter for Codex and Claude",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.19" },
+  "exports": {
+    ".": "./dist/sdk/index.js",
+    "./mcp": "./dist/sdk/mcp.js"
+  },
+  "scripts": {
+    "build": "node scripts/catalog.mjs && tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "clients": "node scripts/clients.mjs",
+    "test": "npm run build && node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,27 @@
+name: Test SDK and MCP
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: 'SDK with spaces'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+        working-directory: 'SDK with spaces'
+      - run: npm test
+        working-directory: 'SDK with spaces'
+      - run: npm run clients
+        working-directory: 'SDK with spaces'
