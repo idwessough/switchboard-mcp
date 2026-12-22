@@ -17,7 +17,7 @@ test("two independent stdio sessions discover schemas, validate and call tools",
       cwd: tmpdir(),
     }));
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(tool => tool.name).sort(), ["helpdesk_get", "helpdesk_search", "maps_directions", "maps_search", "maps_view"]);
+    assert.deepEqual(tools.map(tool => tool.name).sort(), ["helpdesk_get", "helpdesk_search", "maps_details", "maps_directions", "maps_search", "maps_view"]);
     for (const tool of tools) {
       assert.equal(tool.annotations.readOnlyHint, true);
       assert.equal(tool.inputSchema.additionalProperties, false);

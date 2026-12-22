@@ -21,7 +21,7 @@ const OFFLINE: &str =
 
 impl Profile {
     async fn request(&self, message: Value) -> Result<Value> {
-        timeout(Duration::from_secs(12), async {
+        timeout(Duration::from_secs(28), async {
             let mut socket = platform::connect(&self.endpoint).await?;
             self.authenticate(&mut socket, false).await?;
             ipc::write(&mut socket, &message).await?;

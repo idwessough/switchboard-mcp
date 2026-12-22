@@ -57,6 +57,7 @@ jobs:
         env:
           BUILD_MODE: release
           CLIENT_TESTS: npm
+          MAPS_TEST: fixture
       - run: node scripts/package.mjs
         working-directory: 'Bridge with spaces'
       - uses: actions/upload-artifact@v6

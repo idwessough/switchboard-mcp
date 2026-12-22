@@ -33,7 +33,7 @@ async fn exchange(
     tokio::select! {
         Ok(value) = reply => timeout(Duration::from_secs(2), ipc::write(&mut socket, &value)).await??,
         _ = socket.read_u8() => { let _ = tx.send(Event::Cancel(id)).await; }
-        _ = tokio::time::sleep(Duration::from_secs(10)) => { let _ = tx.send(Event::Cancel(id)).await; }
+        _ = tokio::time::sleep(Duration::from_secs(26)) => { let _ = tx.send(Event::Cancel(id)).await; }
     }
     Ok(())
 }

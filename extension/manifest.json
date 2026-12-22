@@ -1,11 +1,25 @@
 {
   "manifest_version": 3,
   "name": "Switchboard MCP",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minimum_chrome_version": "121",
-  "description": "Connect Codex and Claude to local tools and an explicitly shared tab snapshot.",
+  "description": "Share selected Google Maps lists and request live place details and travel times from Codex or Claude.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApS/Uoft8QI/Silv/GaVTu5Zrwi5k4VRjVT7T1FIm2FskTOHLHdVrazBMQpV2WcuLbvbdcIMtV+Pnp+rS8F2W7/EBGUF6M+/a11G9vvlP5FB9bgynMqPlJvWFlsD0sg0zPVZtcJAEVxfzHW2RLFhdVqaICM5gb0B6kAGQJ4+yRT8w8F3No2xLxFJh9/qlDEHkfXugtkfN4T2X1q+aDYRDxkVprsyL2AtBjrv+1EBe9HhprCq6tCFDamKQ2+txKjGpDibEbmYkETrgWpiL4Sf1sKZloVtIuFD/mVPhArdZVMh7xxBavQN/NWsaLa1g01MPnOQJWZU6bNeRBgfLRw1VdwIDAQAB",
-  "permissions": ["nativeMessaging", "storage", "activeTab", "alarms"],
-  "background": { "service_worker": "worker.js" },
-  "action": { "default_popup": "popup.html", "default_title": "Switchboard MCP" }
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "activeTab",
+    "alarms",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Switchboard MCP"
+  },
+  "optional_host_permissions": [
+    "https://www.google.com/*"
+  ]
 }

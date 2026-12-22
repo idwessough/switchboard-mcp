@@ -18,12 +18,25 @@
   <label id="status"><span>Local bridge<br><b id="state">Starting…</b></span>
     <input id="enabled" disabled type="checkbox" role="switch" aria-label="Enable local bridge">
   </label>
-  <p>Paired clients can create Google Maps links, search demo tickets and read your shared tab snapshot.</p>
+  <p>Paired clients can use Maps, demo tickets and shared snapshots.</p>
   <section id="setup" hidden>
     <p>Install the native host for this browser, then reconnect.</p>
     <button id="retry">Reconnect</button>
   </section>
   <div id="connected" hidden>
+    <section>
+      <label id="liveLabel">Live Maps<input id="live" type="checkbox" role="switch" aria-label="Enable Live Maps"></label>
+      <p>Queries open temporary Google Maps tabs in this profile. Chrome grants access to www.google.com. Switchboard reads only Maps pages.</p>
+      <details>
+        <summary>Share saved lists <span id="count"></span></summary>
+        <p>Open Saved or a list at www.google.com/maps. Preview the loaded rows before sharing with all paired clients for 15 minutes. A new snapshot replaces the last one.</p>
+        <button id="names">Preview names</button>
+        <button id="places">Preview places</button>
+        <pre id="preview"></pre>
+        <button id="publish" hidden>Share preview</button>
+        <button id="clearLists" hidden>Clear shared lists</button>
+      </details>
+    </section>
     <section id="map" hidden>
       <h2>Open in Google Maps</h2>
       <a id="destination" target="_blank" rel="noopener noreferrer"></a>

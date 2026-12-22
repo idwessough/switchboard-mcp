@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
+import { cp, readFile, mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -9,10 +9,24 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const origin = "chrome-extension://hdllbfiiobhnfpicaopghimoapihekjk/";
 const windows = process.platform === "win32";
-const exe = resolve("native/target", process.env.BUILD_MODE ?? "debug", windows ? "switchboard.exe" : "switchboard");
+const built = resolve("native/target", process.env.BUILD_MODE ?? "debug", windows ? "switchboard.exe" : "switchboard");
 const dir = await mkdtemp(join(tmpdir(), "Switchboard smoke "));
+const exe = join(dir,windows ? "switchboard.exe" : "switchboard");
+await cp(built,exe);
 const profile = join(dir, "Profile");
-const extension = resolve("dist/chrome");
+let extension = resolve("dist/chrome");
+if (process.env.MAPS_TEST) {
+  // Pre-grant the optional origin only in a disposable test copy. Production
+  // Chrome requires a human to approve it, which headless Chrome cannot do.
+  const test = join(dir, "Extension");
+  await cp(extension, test, {recursive:true});
+  const file = join(test,"manifest.json");
+  const config = JSON.parse(await readFile(file, "utf8"));
+  config.host_permissions = config.optional_host_permissions;
+  delete config.optional_host_permissions;
+  await writeFile(file,JSON.stringify(config));
+  extension = test;
+}
 const name = "io.switchboard.mcp";
 const manifest = JSON.stringify({ name, path: exe, description: "Test", type: "stdio", allowed_origins: [origin] });
 const clients = [];
@@ -29,7 +43,7 @@ const attempt = async (fn, ms = 10000) => {
 async function client(key) {
   const c = new Client({ name: "smoke-test", version: "1.0" });
   clients.push(c);
-  await c.connect(new StdioClientTransport({ command: exe, args: ["mcp"], env: { SWITCHBOARD_KEY: key } }));
+  await c.connect(new StdioClientTransport({ cwd:dir, command: exe, args: ["mcp"], env: { SWITCHBOARD_KEY: key } }));
   return c;
 }
 try {
@@ -41,18 +55,22 @@ try {
     await mkdir(folder, {recursive:true});
     await writeFile(join(folder, name+".json"), manifest);
     const env = {...process.env, HOME:dir};
-    execFileSync(exe, ["install"], {env});
-    execFileSync(exe, ["uninstall"], {env});
+    execFileSync(exe, ["install"], {env,cwd:dir});
+    execFileSync(exe, ["uninstall"], {env,cwd:dir});
   }
   context = await chromium.launchPersistentContext(profile, {
     executablePath: process.env.CHROME_BIN || chromium.executablePath(),
     headless: true, channel: "chromium",
-    args: ["--disable-extensions-except=" + extension, "--load-extension=" + extension, "--no-first-run"],
+    args: [...(process.env.MAPS_TEST==="fixture" ? ["--host-resolver-rules=MAP www.google.com ~NOTFOUND"] : []),"--disable-extensions-except=" + extension, "--load-extension=" + extension, "--no-first-run"],
   });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   await page.goto(origin+"popup.html");
   await page.locator("#enabled").check();
+  await page.locator("#status.live").waitFor({timeout:3000}).catch(async () => {
+    console.error(await page.evaluate(async ()=>(await chrome.runtime.sendMessage({op:"status"})).connectionError));
+    await page.locator("#retry").click();
+  });
   await page.locator("#status.live").waitFor().catch(async error => {
     console.error(await page.locator("#state").textContent());
     console.error(await page.evaluate(() => new Promise(resolve => {
@@ -84,7 +102,7 @@ try {
   const a = await client(key);
   const b = await client(key);
   const names = async c => (await c.listTools()).tools.map(t=>t.name).sort();
-  const expected = ["browser_shared_tab","helpdesk_get","helpdesk_search", "maps_directions", "maps_search", "maps_view"];
+  const expected = ["browser_shared_tab","helpdesk_get","helpdesk_search", "maps_details", "maps_directions", "maps_list_places", "maps_lists", "maps_search", "maps_view"];
   assert.deepEqual(await names(a),expected);
   assert.deepEqual(await names(b),expected);
   const map = await b.callTool({name:"maps_directions",arguments:{origin:"Paris Nord",destination:"Louvre",mode:"transit"}});
@@ -102,6 +120,10 @@ try {
     assert.equal((await a.callTool(bad)).isError,true);
   }
   console.log("Concurrent sessions, schemas, denied calls and empty snapshot passed.");
+  if (process.env.MAPS_TEST) {
+    const {testMaps} = await import("./maps.mjs");
+    await testMaps(context,page,a,process.env.MAPS_TEST==="live");
+  }
   if (process.env.CLIENT_TESTS) {
     const {checkClients} = await import("./clients.mjs");
     await checkClients(dir,code,codex);

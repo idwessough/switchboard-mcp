@@ -54,8 +54,14 @@ export async function checkClients(dir, code, codex) {
     const {thread} = await request("thread/start",{ephemeral:true,cwd:dir});
     const reply = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"helpdesk_get",arguments:{id:"HD-101"}});
     assert.equal(reply.structuredContent?.ticket?.title,"Configure laptop VPN");
-    const route = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_directions",arguments:{origin:"Paris Nord",destination:"Louvre",mode:"walking"}});
+    const route = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_directions",arguments:{origin:"Gare du Nord Paris",destination:"Louvre Paris",mode:"walking"}});
     assert.equal(new URL(route.structuredContent.url).searchParams.get("travelmode"), "walking");
+    if (process.env.MAPS_TEST) {
+      assert.ok(route.structuredContent.routes[0]?.duration);
+      const places = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_search",arguments:{query:"coffee near Louvre Paris"}});
+      assert.ok(places.structuredContent.places[0]?.rating > 0);
+      console.log("Codex received ratings and route durations.");
+    }
     console.log("Codex called helpdesk_get and maps_directions through Chrome.");
   } finally {
     child.stdin.end();
