@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Switchboard MCP</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="#16392f"/>
+      <path d="M7 16h6l6-7h6m-12 7 6 7h6" stroke="#adf8c5" fill="none" stroke-width="2"/>
+      <g fill="#adf8c5"><circle cx="7" cy="16" r="2"/><circle cx="25" cy="9" r="2"/><circle cx="25" cy="23" r="2"/></g>
+    </svg>
+    <h1>Switchboard <small>MCP</small></h1>
+  </header>
+  <label id="status"><span>Local bridge<br><b id="state">Starting…</b></span>
+    <input id="enabled" disabled type="checkbox" role="switch" aria-label="Enable local bridge">
+  </label>
+  <p>Paired clients can search demo tickets and read the tab snapshot you choose to share.</p>
+  <section id="setup" hidden>
+    <p>Install the native host for this browser, then reconnect.</p>
+    <button id="retry">Reconnect</button>
+  </section>
+  <div id="connected" hidden>
+    <section>
+      <h2>Tab snapshot</h2>
+      <strong id="shared"></strong>
+      <p>Only the title and hostname are shared, until cleared or disconnected.</p>
+      <button id="share">Share current tab</button>
+      <button id="clear" hidden>Clear</button>
+    </section>
+    <section>
+      <h2>Copy client settings</h2>
+      <p>Includes your private pairing key. Paste only into your local client settings.</p>
+      <button id="codex">Copy Codex</button>
+      <button id="claude">Copy Claude</button>
+    </section>
+  </div>
+  <p id="notice" role="status"></p>
+  <button id="forget" hidden>Reset pairing</button>
+</body>
+</html>

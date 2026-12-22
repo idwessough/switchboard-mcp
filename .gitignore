@@ -4,3 +4,5 @@ src/catalog.generated.ts
 *.log
 .env*
 .DS_Store
+native/target/
+.clients/

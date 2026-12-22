@@ -1,0 +1,12 @@
+import { cp, mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+const windows = process.platform === "win32";
+const exe = windows ? "switchboard.exe" : "switchboard";
+const path = "dist/package";
+await mkdir(path, { recursive:true });
+await cp("dist/chrome", path + "/chrome", {recursive:true});
+await cp("native/target/release/" + exe, path + "/" + exe);
+await cp("README.md", path + "/README.md");
+const name = "dist/Switchboard-" + process.platform + "-" + process.arch;
+if (windows) execFileSync("tar", ["-a","-cf",name+".zip","-C",path,"."]);
+else execFileSync("tar", ["-czf",name+".tar.gz","-C",path,"."]);

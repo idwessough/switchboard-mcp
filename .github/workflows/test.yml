@@ -25,3 +25,40 @@ jobs:
         working-directory: 'SDK with spaces'
       - run: npm run clients
         working-directory: 'SDK with spaces'
+  chrome:
+    name: Chrome and native host on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: 'Bridge with spaces'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: rustup update stable --no-self-update
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: 'Bridge with spaces'
+      - run: cargo +stable build --release --locked --manifest-path native/Cargo.toml
+        working-directory: 'Bridge with spaces'
+      - run: npx playwright install chromium --no-shell
+        working-directory: 'Bridge with spaces'
+      - run: npm install --prefix .clients --no-audit --no-fund @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.348
+        working-directory: 'Bridge with spaces'
+      - run: node integration/chrome.mjs
+        working-directory: 'Bridge with spaces'
+        env:
+          BUILD_MODE: release
+          CLIENT_TESTS: npm
+      - run: node scripts/package.mjs
+        working-directory: 'Bridge with spaces'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Switchboard-${{ runner.os }}-${{ runner.arch }}
+          path: 'Bridge with spaces/dist/Switchboard-*'
+          if-no-files-found: error

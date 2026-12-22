@@ -1,0 +1,23 @@
+:root { font: 14px/1.45 system-ui,sans-serif; color: #172f29; background: #fafbf8 }
+body { margin: 0; width: 312px; padding: 18px }
+header, label { display: flex; align-items: center; gap: 10px }
+header { margin-bottom: 18px }
+h1 { margin: 0; font-size: 19px; letter-spacing: -.5px }
+small { color: #587068; font-size: 12px; letter-spacing: .5px }
+label { justify-content: space-between; padding: 12px 14px; cursor: pointer; border-radius: 12px; background: #ebefec; font-weight: 650 }
+label.live { background: #dbf5e6 }
+b { font-size: 12px; font-weight: 500; color: #53645f }
+.live b { color: #12644c }
+input { appearance: none; width: 38px; height: 22px; background: #667872; border-radius: 20px; cursor: pointer }
+input:before { content: ''; display: block; width: 16px; height: 16px; background: white; margin: 3px; border-radius: 50% }
+input:checked { background: #137657 }
+input:checked:before { transform: translateX(16px) }
+section { border-top: 1px solid #dce5df; padding: 14px 0 }
+h2 { margin: 0 0 5px; font-size: 14px }
+p { color: #52635c; font-size: 13px; margin: 8px 0 12px }
+strong { font-size: 13px; font-weight: 500; overflow-wrap: anywhere }
+button { color: white; padding: 8px 12px; margin-right: 3px; background: #16392f; font: 600 13px system-ui; border: 0; border-radius: 8px; cursor: pointer }
+button:hover { background: #275c4e }
+#forget, #clear { background: transparent; color: #75472c; text-decoration: underline }
+#forget { padding: 0 }
+#notice:empty { display: none }
