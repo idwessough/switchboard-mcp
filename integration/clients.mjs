@@ -8,7 +8,7 @@ export async function checkClients(dir, code, codex) {
   // Windows locks a process's working directory until all child processes exit.
   // Keep the keys in the disposable config directory, not the working directory.
   const cwd = process.platform === "win32" ? process.cwd() : dir;
-  const key = JSON.parse(code).env.SWITCHBOARD_KEY;
+  const key = JSON.parse(code).env?.SWITCHBOARD_KEY;
   const env = {
     ...process.env,
     CODEX_HOME: join(dir, "codex"), CLAUDE_CONFIG_DIR: join(dir, "claude"),
@@ -21,8 +21,10 @@ export async function checkClients(dir, code, codex) {
   const run = (args, input) => {
     const result = spawnSync(claude,args,{cwd,env,input,encoding:"utf8",timeout:35000});
     if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error("Claude " + args[1] + " failed: " +
-      result.stderr.replaceAll(key,"[redacted]").slice(0,300));
+    if (result.status !== 0) {
+      const error = key ? result.stderr.replaceAll(key,"[redacted]") : result.stderr;
+      throw new Error("Claude " + args[1] + " failed: " + error.slice(0,300));
+    }
     return result.stdout;
   };
   run(["mcp","add-json","--scope","local","switchboard","-"], code);
@@ -55,6 +57,15 @@ export async function checkClients(dir, code, codex) {
     await request("initialize",{clientInfo:{name:"switchboard_test",title:"Test",version:"0.2.0"},capabilities:{experimentalApi:true}});
     send({method:"initialized"});
     const {thread} = await request("thread/start",{ephemeral:true,cwd});
+    if (!key) {
+      const call = (tool, args) => request("mcpServer/tool/call", {threadId:thread.id,server:"switchboard",tool,arguments:args});
+      const result = await call("maps_search",{query:"Paris"});
+      assert.equal(result.structuredContent?.status, "link_only");
+      const route = await call("maps_directions",{origin:"A",destination:"B",mode:"walking"});
+      assert.equal(new URL(route.structuredContent.url).searchParams.get("travelmode"), "walking");
+      console.log("Codex called standalone Maps tools.");
+      return;
+    }
     const reply = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"helpdesk_get",arguments:{id:"HD-101"}});
     assert.equal(reply.structuredContent?.ticket?.title,"Configure laptop VPN");
     const route = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_directions",arguments:{origin:"Gare du Nord Paris",destination:"Louvre Paris",mode:"walking"}});

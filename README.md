@@ -1,8 +1,16 @@
 # Switchboard MCP
 
+## Standalone Maps server
+
+Use [Switchboard API](standalone/README.md) with Codex or Claude for Maps links, place search, ratings, business details and travel times. The independent Rust binary uses standard input and output and needs no Chrome registration. Live data requires a Google Maps Platform key and billing. Without a key, it generates links locally. The standalone server has no browser access or saved lists.
+
+Download **Switchboard-API** from the [standalone builds](https://github.com/idwessough/switchboard-mcp/actions/workflows/standalone.yml). Choose one server per client.
+
+## Optional Chrome bridge
+
 Run local tools from Codex or Claude through a paired Chrome extension. A single Rust executable runs both the Chrome native host and the MCP server. The extension runs the TypeScript connectors. No local TCP server, cloud relay, Git or Node.js runtime is required for the packaged build.
 
-## Install the preview
+### Install the Chrome preview
 
 Use the artifact matching your system from a successful [GitHub Actions run](https://github.com/idwessough/switchboard-mcp/actions). These are unsigned developer builds for Windows x64 and Apple silicon macOS. Use an approved build on managed devices. Extract both the outer GitHub download and the archive inside to a permanent, private folder. Keep the executable and the chrome directory there. On macOS, use a folder outside Documents, Desktop and Downloads, such as `~/Applications/Switchboard`. Switchboard does not require access to personal documents. If macOS prompts for Documents access, decline it and move the installation outside protected folders. Run the install command again from the permanent folder after unregistering an old path.
 
