@@ -6,3 +6,4 @@ src/catalog.generated.ts
 .DS_Store
 native/target/
 .clients/
+standalone/target/

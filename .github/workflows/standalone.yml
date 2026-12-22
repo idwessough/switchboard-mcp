@@ -1,0 +1,45 @@
+name: Standalone Maps MCP
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: rustup update stable --no-self-update
+      - run: cargo +stable fmt --check --manifest-path standalone/Cargo.toml
+      - run: cargo +stable test --release --locked --manifest-path standalone/Cargo.toml
+      - run: cargo +stable build --release --locked --manifest-path standalone/Cargo.toml
+      - run: npm ci --ignore-scripts
+      - run: npm install --prefix .clients --no-audit --no-fund @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.348
+      - run: node integration/standalone.mjs
+        env:
+          CLIENT_TESTS: npm
+      - name: Package server and setup guide
+        shell: bash
+        run: |
+          mkdir -p dist/standalone
+          cp standalone/README.md dist/standalone/
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp standalone/target/release/switchboard-api.exe dist/standalone/
+            tar -a -cf dist/Switchboard-API.zip -C dist/standalone .
+          else
+            cp standalone/target/release/switchboard-api dist/standalone/
+            tar -czf dist/Switchboard-API.tar.gz -C dist/standalone .
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Switchboard-API-${{ runner.os }}-${{ runner.arch }}
+          path: dist/Switchboard-API.*
+          if-no-files-found: error
