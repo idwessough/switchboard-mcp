@@ -4,7 +4,7 @@ A standalone Rust MCP server for Google Maps. Codex or Claude launches it over s
 
 ## Quick start
 
-Download the matching **Switchboard-API** artifact from a successful [Standalone Maps MCP run](https://github.com/idwessough/switchboard-mcp/actions/workflows/standalone.yml). Extract the archive and keep the executable at a stable, absolute path. These are unsigned developer previews. Follow your organization's software approval process. No installation command or Chrome extension is needed.
+Download the matching **Switchboard-API** artifact from a successful [Standalone Maps MCP run](https://github.com/idwessough/switchboard-mcp/actions/workflows/standalone.yml). Choose macOS ARM64 for Apple silicon, macOS X64 for Intel Macs or Windows X64 for 64-bit Intel and AMD PCs. Extract the archive and keep the executable at a stable, absolute path. These are unsigned developer previews. Follow your organization's software approval process. No installation command or Chrome extension is needed.
 
 Start without a key. Replace the example path with the actual location of the executable. On Windows use the full path ending in `switchboard-api.exe` and double each backslash in JSON or double-quoted TOML strings. Use only one Switchboard configuration per client to prevent duplicate Maps tools.
 
