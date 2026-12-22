@@ -21,3 +21,7 @@ button:hover { background: #275c4e }
 #forget, #clear { background: transparent; color: #75472c; text-decoration: underline }
 #forget { padding: 0 }
 #notice:empty { display: none }
+#connected section:last-child button { padding: 8px; margin: 0; font-size: 12px }
+#destination { display: block; color: #116348; overflow-wrap: anywhere; max-height: 60px; overflow-y: auto }
+#dismiss { background: none; color: #75472c; padding: 3px 0; text-decoration: underline }
+section { padding: 10px 0 }

@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, realpath } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -63,13 +63,37 @@ try {
     throw error;
   });
   console.log("Chrome connected to the native host.");
-  const key = await page.evaluate(async () => (await chrome.storage.local.get("key")).key);
+  // Capture the exact config a user would copy, without touching the real clipboard.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {value: {
+      writeText: async text => { window.savedConfig = text; },
+    }});
+  });
+  const copy = async id => {
+    await page.evaluate(() => { window.savedConfig = ""; });
+    await page.locator("#" + id).click();
+    await page.waitForFunction(() => !!window.savedConfig);
+    return page.evaluate(() => window.savedConfig);
+  };
+  const code = await copy("code");
+  const desktop = JSON.parse(await copy("claude")).mcpServers.switchboard;
+  const codex = await copy("codex");
+  const key = JSON.parse(code).env.SWITCHBOARD_KEY;
+  assert.ok(key.length === 64 && desktop.env.SWITCHBOARD_KEY === key && codex.includes(key));
+  assert.equal(await realpath(desktop.command),await realpath(exe));
   const a = await client(key);
   const b = await client(key);
   const names = async c => (await c.listTools()).tools.map(t=>t.name).sort();
-  const expected = ["browser_shared_tab","helpdesk_get","helpdesk_search"];
+  const expected = ["browser_shared_tab","helpdesk_get","helpdesk_search", "maps_directions", "maps_search", "maps_view"];
   assert.deepEqual(await names(a),expected);
   assert.deepEqual(await names(b),expected);
+  const map = await b.callTool({name:"maps_directions",arguments:{origin:"Paris Nord",destination:"Louvre",mode:"transit"}});
+  const route = new URL(map.structuredContent.url);
+  assert.equal(route.searchParams.get("travelmode"),"transit");
+  await page.locator("#destination").waitFor();
+  assert.equal(await page.locator("#destination").getAttribute("href"),route.href);
+  await page.locator("#dismiss").click();
+  await page.locator("#map").waitFor({state:"hidden"});
   const read = c => c.callTool({name:"helpdesk_get",arguments:{id:"HD-101"}});
   const calls = await Promise.all([read(a),read(b),a.callTool({name:"browser_shared_tab",arguments:{}})]);
   for (const r of calls.slice(0,2)) assert.equal(r.structuredContent?.ticket.title,"Configure laptop VPN");
@@ -80,7 +104,7 @@ try {
   console.log("Concurrent sessions, schemas, denied calls and empty snapshot passed.");
   if (process.env.CLIENT_TESTS) {
     const {checkClients} = await import("./clients.mjs");
-    await checkClients(dir,exe,key);
+    await checkClients(dir,code,codex);
   }
   await page.locator("#enabled").uncheck();
   await attempt(async () => assert.equal((await read(a)).isError,true));
@@ -89,10 +113,10 @@ try {
   page.once("dialog", dialog=>dialog.accept());
   await page.locator("#forget").click();
   await attempt(async () => assert.equal((await read(b)).isError,true));
-  const next = await page.evaluate(async () => (await chrome.storage.local.get("key")).key);
+  await page.locator("#status.live").waitFor();
+  const next = JSON.parse(await copy("code")).env.SWITCHBOARD_KEY;
   assert.ok(key !== next);
   const fresh = await client(next);
-  await page.locator("#status.live").waitFor();
   await attempt(async () => assert.deepEqual(await names(fresh),expected));
   console.log("Disconnect, reconnect and pairing reset passed.");
   if (process.env.POPUP_PREVIEW) {

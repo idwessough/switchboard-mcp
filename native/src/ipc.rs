@@ -182,3 +182,37 @@ pub mod platform {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn standard_native_message_frame_and_size_limit() {
+        let mut bytes = vec![];
+        write(&mut bytes, &json!({"id":1})).await.unwrap();
+        assert_eq!(&bytes[..4], &8u32.to_le_bytes());
+        assert_eq!(read(&mut bytes.as_slice()).await.unwrap(), json!({"id":1}));
+        for size in [0, LIMIT as u32 + 1, u32::MAX] {
+            assert!(read(&mut size.to_le_bytes().as_slice()).await.is_err());
+        }
+        assert!(write(&mut vec![], &json!("x".repeat(LIMIT))).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn peers_need_the_same_pairing_key_and_opposite_roles() {
+        let a = Profile::from_hex(&"01".repeat(32)).unwrap();
+        let b = Profile::from_hex(&"02".repeat(32)).unwrap();
+        assert_ne!(a.endpoint, b.endpoint);
+        for (peer, role, valid) in [(&a, false, true), (&b, false, false), (&a, true, false)] {
+            let (mut client, mut host) = tokio::io::duplex(128);
+            let (left, right) = tokio::join!(
+                a.authenticate(&mut host, true),
+                peer.authenticate(&mut client, role)
+            );
+            assert_eq!(left.is_ok(), valid);
+            assert_eq!(right.is_ok(), valid);
+        }
+    }
+}

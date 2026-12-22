@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 
-export async function checkClients(dir, command, key) {
+export async function checkClients(dir, code, codex) {
+  const key = JSON.parse(code).env.SWITCHBOARD_KEY;
   const env = {
     ...process.env,
     CODEX_HOME: join(dir, "codex"), CLAUDE_CONFIG_DIR: join(dir, "claude"),
@@ -21,15 +22,12 @@ export async function checkClients(dir, command, key) {
       result.stderr.replaceAll(key,"[redacted]").slice(0,300));
     return result.stdout;
   };
-  run(["mcp","add-json","--scope","local","switchboard","-"],
-      JSON.stringify({type:"stdio",command,args:["mcp"],env:{SWITCHBOARD_KEY:key}}));
+  run(["mcp","add-json","--scope","local","switchboard","-"], code);
   const result = run(["mcp","get","switchboard"]);
   assert.ok(result.includes("Connected"),"Claude did not report Connected");
   console.log("Claude Code connected.");
 
-  await writeFile(join(env.CODEX_HOME, "config.toml"),
-    '[mcp_servers.switchboard]\ncommand = '+JSON.stringify(command)+'\nargs = ["mcp"]\nenv = { SWITCHBOARD_KEY = "' + key + '" }\n',
-    {mode:0o600});
+  await writeFile(join(env.CODEX_HOME, "config.toml"), codex, {mode:0o600});
   const args = ["app-server","--stdio"];
   if (npm) args.unshift(resolve(".clients/node_modules/@openai/codex/bin/codex.js"));
   const child = spawn(npm ? process.execPath : "codex",args,{env,cwd:dir,stdio:["pipe","pipe","ignore"]});
@@ -56,7 +54,9 @@ export async function checkClients(dir, command, key) {
     const {thread} = await request("thread/start",{ephemeral:true,cwd:dir});
     const reply = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"helpdesk_get",arguments:{id:"HD-101"}});
     assert.equal(reply.structuredContent?.ticket?.title,"Configure laptop VPN");
-    console.log("Codex called helpdesk_get through Chrome.");
+    const route = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_directions",arguments:{origin:"Paris Nord",destination:"Louvre",mode:"walking"}});
+    assert.equal(new URL(route.structuredContent.url).searchParams.get("travelmode"), "walking");
+    console.log("Codex called helpdesk_get and maps_directions through Chrome.");
   } finally {
     child.stdin.end();
     for (const {timer} of pending.values()) clearTimeout(timer);

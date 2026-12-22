@@ -18,12 +18,17 @@
   <label id="status"><span>Local bridge<br><b id="state">Starting…</b></span>
     <input id="enabled" disabled type="checkbox" role="switch" aria-label="Enable local bridge">
   </label>
-  <p>Paired clients can search demo tickets and read the tab snapshot you choose to share.</p>
+  <p>Paired clients can create Google Maps links, search demo tickets and read your shared tab snapshot.</p>
   <section id="setup" hidden>
     <p>Install the native host for this browser, then reconnect.</p>
     <button id="retry">Reconnect</button>
   </section>
   <div id="connected" hidden>
+    <section id="map" hidden>
+      <h2>Open in Google Maps</h2>
+      <a id="destination" target="_blank" rel="noopener noreferrer"></a>
+      <button id="dismiss">Dismiss</button>
+    </section>
     <section>
       <h2>Tab snapshot</h2>
       <strong id="shared"></strong>
@@ -34,8 +39,9 @@
     <section>
       <h2>Copy client settings</h2>
       <p>Includes your private pairing key. Paste only into your local client settings.</p>
-      <button id="codex">Copy Codex</button>
-      <button id="claude">Copy Claude</button>
+      <button id="codex">Codex</button>
+      <button id="code">Claude Code</button>
+      <button id="claude">Claude Desktop</button>
     </section>
   </div>
   <p id="notice" role="status"></p>

@@ -3,7 +3,7 @@ import { createRegistry } from "../sdk/index.js";
 import { connectors } from "../catalog.generated.js";
 import { browser, clearTab, shareTab, sharedHost } from "./browser.js";
 
-const approved = new Set(["helpdesk_get", "helpdesk_search", "browser_shared_tab"]);
+const approved = new Set(["helpdesk_get", "helpdesk_search", "browser_shared_tab", "maps_directions", "maps_search", "maps_view"]);
 const registry = createRegistry([...connectors, browser], {
   allowed: (name, permission) => enabled && permission === "read" && approved.has(name),
 });
@@ -12,11 +12,13 @@ let enabled = false;
 let port: chrome.runtime.Port | undefined;
 let executable: string | undefined;
 let key: string;
+let latestMap: {url: string; label: string} | undefined;
 
 function stop() {
   const previous = port;
   port = undefined;
   executable = undefined;
+  latestMap = undefined;
   previous?.disconnect();
   for (const controller of active.values()) controller.abort();
   active.clear();
@@ -51,6 +53,11 @@ async function handle(link: chrome.runtime.Port, message: any) {
       reply = { id, tools };
     } else if (request.op === "call") {
       const result = await registry.call(request.name, request.input, { signal: controller.signal });
+      if (request.name.startsWith("maps_") && !controller.signal.aborted &&
+          typeof result.url === "string" && result.url.startsWith("https://www.google.com/maps/") &&
+          typeof result.label === "string") {
+        latestMap = { url: result.url, label: result.label };
+      }
       reply = { id, result };
     }
     if (new TextEncoder().encode(JSON.stringify(reply)).length > 512 * 1024) reply = { id, error: true };
@@ -116,13 +123,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         await shareTab();
         if (!executable) clearTab();
         break;
+      case "dismiss": latestMap = undefined; break;
       case "clear": clearTab(); break;
       case "config":
         if (!enabled || !executable) throw new Error();
         respond({ executable, key });
         return;
     }
-    respond({ enabled, connected: !!executable, hostname: sharedHost() });
+    respond({ enabled, connected: !!executable, hostname: sharedHost(), map: latestMap });
   }).catch(() => respond({ error: true }));
   return true;
 });

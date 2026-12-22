@@ -4,7 +4,7 @@ import { createRegistry } from "./sdk/index.js";
 import { createServer } from "./sdk/mcp.js";
 
 // New tools always need an explicit grant, including read-only tools.
-const demo = new Set(["helpdesk_search", "helpdesk_get"]);
+const demo = new Set(["helpdesk_search", "helpdesk_get", "maps_directions", "maps_search", "maps_view"]);
 const registry = createRegistry(connectors, {
   allowed: (name, permission) => permission === "read" && demo.has(name),
 });

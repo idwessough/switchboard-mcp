@@ -9,14 +9,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-15, windows-latest]
         node: [22, 24]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           path: 'SDK with spaces'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
@@ -32,17 +32,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-15, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           path: 'Bridge with spaces'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: rustup update stable --no-self-update
       - run: npm ci --ignore-scripts && npm run build
+        working-directory: 'Bridge with spaces'
+      - run: cargo +stable test --release --locked --manifest-path native/Cargo.toml
         working-directory: 'Bridge with spaces'
       - run: cargo +stable build --release --locked --manifest-path native/Cargo.toml
         working-directory: 'Bridge with spaces'
@@ -57,7 +59,7 @@ jobs:
           CLIENT_TESTS: npm
       - run: node scripts/package.mjs
         working-directory: 'Bridge with spaces'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Switchboard-${{ runner.os }}-${{ runner.arch }}
           path: 'Bridge with spaces/dist/Switchboard-*'
