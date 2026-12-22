@@ -5,6 +5,9 @@ import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 
 export async function checkClients(dir, code, codex) {
+  // Windows locks a process's working directory until all child processes exit.
+  // Keep the keys in the disposable config directory, not the working directory.
+  const cwd = process.platform === "win32" ? process.cwd() : dir;
   const key = JSON.parse(code).env.SWITCHBOARD_KEY;
   const env = {
     ...process.env,
@@ -16,7 +19,7 @@ export async function checkClients(dir, code, codex) {
   const npm = process.env.CLIENT_TESTS === "npm";
   const claude = npm ? resolve(".clients/node_modules/@anthropic-ai/claude-code/bin/claude.exe") : "claude";
   const run = (args, input) => {
-    const result = spawnSync(claude,args,{cwd:dir,env,input,encoding:"utf8",timeout:35000});
+    const result = spawnSync(claude,args,{cwd,env,input,encoding:"utf8",timeout:35000});
     if (result.error) throw result.error;
     if (result.status !== 0) throw new Error("Claude " + args[1] + " failed: " +
       result.stderr.replaceAll(key,"[redacted]").slice(0,300));
@@ -30,7 +33,7 @@ export async function checkClients(dir, code, codex) {
   await writeFile(join(env.CODEX_HOME, "config.toml"), codex, {mode:0o600});
   const args = ["app-server","--stdio"];
   if (npm) args.unshift(resolve(".clients/node_modules/@openai/codex/bin/codex.js"));
-  const child = spawn(npm ? process.execPath : "codex",args,{env,cwd:dir,stdio:["pipe","pipe","ignore"]});
+  const child = spawn(npm ? process.execPath : "codex",args,{env,cwd,stdio:["pipe","pipe","ignore"]});
   let id = 0;
   const pending = new Map();
   createInterface({input:child.stdout}).on("line",line=>{
@@ -51,7 +54,7 @@ export async function checkClients(dir, code, codex) {
   try {
     await request("initialize",{clientInfo:{name:"switchboard_test",title:"Test",version:"0.2.0"},capabilities:{experimentalApi:true}});
     send({method:"initialized"});
-    const {thread} = await request("thread/start",{ephemeral:true,cwd:dir});
+    const {thread} = await request("thread/start",{ephemeral:true,cwd});
     const reply = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"helpdesk_get",arguments:{id:"HD-101"}});
     assert.equal(reply.structuredContent?.ticket?.title,"Configure laptop VPN");
     const route = await request("mcpServer/tool/call",{threadId:thread.id,server:"switchboard",tool:"maps_directions",arguments:{origin:"Gare du Nord Paris",destination:"Louvre Paris",mode:"walking"}});

@@ -43,7 +43,7 @@ const attempt = async (fn, ms = 10000) => {
 async function client(key) {
   const c = new Client({ name: "smoke-test", version: "1.0" });
   clients.push(c);
-  await c.connect(new StdioClientTransport({ cwd:dir, command: exe, args: ["mcp"], env: { SWITCHBOARD_KEY: key } }));
+  await c.connect(new StdioClientTransport({ cwd:windows ? process.cwd() : dir, command: exe, args: ["mcp"], env: { SWITCHBOARD_KEY: key } }));
   return c;
 }
 try {
@@ -149,5 +149,5 @@ try {
   await Promise.allSettled(clients.map(c=>c.close()));
   await context?.close();
   if (windows && process.env.GITHUB_ACTIONS) execFileSync(exe,["uninstall"]);
-  await rm(dir,{recursive:true,force:true,maxRetries:5});
+  await rm(dir,{recursive:true,force:true,maxRetries:10,retryDelay:300});
 }
